@@ -1,0 +1,36 @@
+Local verification on 2026-12-21 UTC
+Lean (version 4.34.1, x86_64-w64-windows-gnu, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)
+
+python tools/fetch_oai.py --cache
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+No files to download
+Already decompressed 4313 file(s)
+Verified 924 OAI sources at 25d68c071b4859f800ddbe07a3d51f37830104d2
+SHA-256 7884c93ed6cb39ceede9f9f29a80b53e24e662248332775c337dadbbcf15a734
+
+lake build OAI.NumberTheory.Beal.Main (last two lines)
+✔ [5239/5239] Built OAI.NumberTheory.Beal.Main (9.3s)
+Build completed successfully (5239 jobs).
+
+lake build ScottStyer
+✔ [5261/5262] Built ScottStyer (9.3s)
+Build completed successfully (5262 jobs).
+
+lake env lean verification/Audit.lean
+Exit 0. Full output in statements-and-axioms.txt.
+
+lake env leanchecker -v ScottStyer
+replaying ScottStyer
+replaying ScottStyer.Statement
+replaying ScottStyer.Reduction
+replaying ScottStyer.PowerGap
+replaying ScottStyer.Four
+replaying ScottStyer.FiniteGap
+replaying ScottStyer.Exceptions
+replaying ScottStyer.Dihedral
+replaying ScottStyer.Cube
+Exit 0.
+
+python verification/independent.py
+Exit 0. Full output in independent.txt.

@@ -1,0 +1,557 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=28mm,top=27mm,bottom=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm,booktabs,array,mathtools}
+\usepackage{newpxtext,newpxmath}
+\usepackage[scaled=.93]{sourcesans}
+\linespread{1.055}
+\usepackage{microtype}
+\usepackage{xcolor,titlesec,enumitem}
+\definecolor{teal}{HTML}{195554}
+\definecolor{ink}{HTML}{162F3C}
+\definecolor{muted}{HTML}{405761}
+\usepackage[unicode,colorlinks=true,allcolors=teal,pdfauthor={Anonymous},
+  pdftitle={The Scott-Styer conjecture for three distinct prime bases}]{hyperref}
+\pdfsuppressptexinfo=15
+\pdftrailerid{}
+\pagestyle{empty}
+\raggedbottom
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2.4pt plus .3pt}
+\setlist{nosep,leftmargin=1.6em}
+\titleformat{\section}{\sffamily\bfseries\color{ink}\Large}{\thesection}{.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{6pt}
+\newtheoremstyle{notehead}{7pt}{6pt}{\itshape}{}{\sffamily\bfseries\color{teal}}{.}{.5em}{}
+\theoremstyle{notehead}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\renewcommand{\proofname}{\normalfont\sffamily\bfseries Proof}
+\newcommand{\lead}[1]{\par\medskip\noindent{\sffamily\bfseries\color{teal}#1.}\enspace}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\spt}{\mathrm{sp}}
+\newcommand{\jj}[2]{\left(\frac{#1}{#2}\right)}
+\newcommand{\loc}[2]{\mathcal{J}_{#1}(#2)}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\oaifile}[2]{\href{https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Beal/#1.lean}{\code{#2}}}
+\newcommand{\oaiwork}[2]{\href{https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/#1/paper.pdf}{\textit{#2}}}
+\newcommand{\newsection}[1]{\clearpage\section{#1}}
+\newcommand{\proofend}{\hfill\(\square\)}
+\begin{document}
+\thispagestyle{empty}
+\begin{center}
+{\color{ink}\fontsize{22}{26}\selectfont\bfseries
+The Scott--Styer conjecture for\\[2pt] three distinct prime bases\par}
+\vspace{8pt}
+{\sffamily\color{muted}Anonymous \quad\textbullet\quad Research preprint \quad\textbullet\quad 21 December 2026}
+\end{center}
+\smallskip
+\begin{abstract}
+\noindent
+We give a proof of the prime-base conjecture of Le and Styer. For distinct
+primes \(a<b\) and \(c\), exactly six triples admit more than one positive
+exponent triple in \(a^x+b^y=c^z\). We use an arithmetic tensor geometry
+comparison for a degree-six cover, allowing an arbitrary odd difference at
+a cost of at most two thirds of its logarithm. This excludes a one-sided
+gap above an even power of two for all exponents \(z\ge5\). For cubes,
+a congruence locates a scaled square root strictly between successive
+integers. The new arguments are formalized in Lean, using the spectral
+and Beal proofs in the OpenAI release. The structural reduction of
+Le and Styer is an external, published input.
+\end{abstract}
+\section{The classification}
+For positive integers \(a,b,c>1\), write
+\[
+  \mathcal S(a,b,c)=
+  \{(x,y,z)\in\Z_{>0}^3 : a^x+b^y=c^z\}.
+\]
+Scott and Styer \cite{SS} proposed a classification for coprime bases.
+Le and Styer \cite[Conj.~1.7]{LS} singled out the following question.
+It reappears as Conjecture~1.1 of Le, Scott and Styer \cite{LSS}.
+
+\begin{theorem}\label{thm:main}
+Suppose \(a,b,c\) are pairwise distinct primes and \(a<b\).
+Then \(\lvert\mathcal S(a,b,c)\rvert\le1\) except in the following six cases,
+in which the displayed sets are exact.
+\end{theorem}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{12pt}
+\begin{tabular}{@{}cccl@{}}
+\toprule
+\(a\)&\(b\)&\(c\)&\(\mathcal S(a,b,c)\)\\ \midrule
+2&3&5&\(\{(1,1,1),(4,2,2)\}\)\\
+2&3&11&\(\{(1,2,1),(3,1,1)\}\)\\
+2&5&3&\(\{(1,2,3),(2,1,2)\}\)\\
+2&7&3&\(\{(1,1,2),(5,2,4)\}\)\\
+3&5&2&\(\{(1,1,3),(1,3,7),(3,1,5)\}\)\\
+3&13&2&\(\{(1,1,4),(5,1,8)\}\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+The open step was to exclude any further triple. The six solution sets
+were known \cite[Lem.~1.2]{LS}. Section~\ref{sec:check} gives a separate
+verification. The theorem leaves the general coprime-base problem open.
+
+\lead{Inputs and scope}
+We use the peer-reviewed structural reduction \cite[Thms.~1.4--1.5 and
+Cor.~1.6]{LS} and two results from the December 2026 OpenAI release
+\cite{Beal,Height,Code}. We use no size cutoff from \cite[Thm.~1.8]{LS}.
+A source-level account of the arithmetic input is in
+Sections~\ref{sec:input}--\ref{sec:bound}. The dependencies and the limits
+of the verification are recorded on the last page.
+
+\newsection{Reduction to an odd difference}\label{sec:reduction}
+Assume there are two distinct solutions outside the table. By
+\cite[Thms.~1.4--1.5 and Cor.~1.6, p.~42]{LS}, the bases are
+\((2,p,q)\) with \(p,q\) primes,
+\begin{equation}\label{eq:mods}
+ p\equiv1\pmod{12},\qquad q\equiv5\pmod{12},\qquad
+ p\equiv1\pmod{24}\ \Longrightarrow\ q\equiv17\pmod{24}.
+\end{equation}
+For some positive \(R,d,x,t,z\), with \(t\) odd and \(z>1\), we have
+\begin{equation}\label{eq:two}
+ q=2^{2R}+p^{2d},\qquad q^z=2^x+p^t .
+\end{equation}
+Here Theorem~1.4 supplies the parities and the exponent \(1\) of the first
+right-hand side. Theorem~1.5 supplies the base restrictions and
+Corollary~1.6 gives \(z>1\). The second equation modulo \(3\) reads
+\((-1)^x+1\equiv(-1)^z\). Hence \(x\) is even and \(z\) is odd.
+
+\begin{lemma}\label{lem:four}
+In \eqref{eq:two} one has \(x\ne2\).
+\end{lemma}
+\begin{proof}
+Suppose \(x=2\). Since odd powers of odd integers preserve the residue
+modulo \(8\), we have \(q\equiv4+p\pmod8\). If \(p\equiv1\pmod8\),
+then \(p\equiv1\pmod{24}\), contradicting \eqref{eq:mods}. Thus
+\(p\equiv5,\ q\equiv1\pmod8\). This is the case of
+\cite[Prop.~4.1]{LSS}. We give the details using only quadratic reciprocity.
+
+Modulo \(p\), \(2^{2Rz}\equiv4\). Raising to \((p-1)/4\) and using
+\(2^{(p-1)/2}\equiv-1\) gives \((-1)^{Rz}\equiv-1\), so \(R\) is odd.
+Since \(q\equiv1\pmod8\), \(R\ne1\), hence \(R\ge3\).
+If \(d\) were even, \(q\equiv4+1\equiv0\pmod5\), since \(p\ne5\)
+and \(2^{2R}\equiv-1\pmod5\). But \(q>5\). Thus \(d\) is odd.
+
+Set \(u=p^d,\ b=2^R,\ L=u+b\). Then \(L\equiv5\pmod8\) and
+\(q=u^2+b^2\equiv 2^{2R+1}\pmod L\).
+Quadratic reciprocity for the Jacobi symbol gives
+\[
+   \jj Lq=\jj qL=\jj 2L^{2R+1}=-1.
+\]
+Write \(m=(q-1)/4\), an even integer. Modulo \(q\),
+\(L^2\equiv 2^{R+1}p^d\), \(p^t\equiv-4\), and \(2^{2m}\equiv1\)
+by the supplementary law at two. Euler's criterion now gives
+\[
+ -1\equiv (L^{2m})^t
+      \equiv (2^{R+1})^{tm}((-4)^m)^d\equiv1\pmod q ,
+\]
+since \(t\) and \(R\) are odd. This contradiction proves the lemma.
+\end{proof}
+
+\lead{The remaining branch}
+We now have \(x\ge4\) and \(z\ge3\).
+If \(t\ge3\), the Beal theorem \cite[Thm.~1.1]{Beal} forces a common
+prime divisor of \(2,p,q\), which is impossible. Thus
+\begin{equation}\label{eq:gap}
+ q^z=2^x+p,\qquad p^2<q.
+\end{equation}
+The significance of \(t=1\) was noted in \cite[\S6]{LSS}.
+We treat \(z=3\) directly and use spectral heights for \(z\ge5\).
+
+\newsection{A gap under a cube}\label{sec:cube}
+The following elementary statement allows arbitrary composite parameters.
+The congruence determines the denominator of a useful approximation
+to a square root.
+
+\begin{lemma}\label{lem:cube}
+Let \(h\ge4\) be even, let \(a>1\) be integral, and suppose
+\(a\equiv1\pmod h\). Write \(Q=a^2+h\). There is no square in
+the closed interval \([Q^3-a,Q^3]\).
+\end{lemma}
+\begin{proof}
+Write \(a=kh+1\), with \(k\ge1\). For \(0\le w\le a\) put
+\[
+ W=\sqrt{Q^3-w},\qquad
+ G=a^3+\frac32ah+\frac{3h^2}{8a}.
+\]
+Direct multiplication gives
+\[
+ G^2-Q^3=\frac{h^3}{8}+\frac{9h^4}{64a^2}.
+\]
+As \(Q^3-a>a^6\), both \(G\) and \(W\) exceed \(a^3\). Dividing
+\(G^2-W^2\) by \(G+W\), using \(w\le a\) and then \(a>kh\), yields
+\begin{align*}
+ 0<8k^2(G-W)
+ &< \frac{k^2h^3}{2a^3}+\frac{9k^2h^4}{16a^5}+\frac{4k^2}{a^2}\\
+ &< \frac1{2k}+\frac9{16k^3h}+\frac4{h^2}
+ \le\frac{57}{64}<1.
+\end{align*}
+The choice of \(k\) gives \(k^2h^2/a=a-2+1/a\), so
+\[
+ 8k^2G=B+\frac3a,\qquad
+ B=8k^2a^3+12k^2ah+3(kh-1).
+\]
+The integer \(B\) is odd, and \(0<3/a<1\). Consequently
+\[
+ B-1<8k^2W<B+1.
+\]
+There is no even integer in this open interval, so \(W\) cannot be integral.
+\end{proof}
+
+\lead{Application to \(\boldsymbol{z=3}\)}
+Let \(h=2^{2R}\), so \(q=p^{2d}+h\). As \(q^3>q\) and
+\(p^{2d}\ge p\), equation \eqref{eq:gap} gives \(2^x>h\), hence \(h\mid 2^x\).
+Reducing modulo \(h\) gives \(p^{6d}\equiv p\). Cancel the odd number
+\(p\). The factor
+\[
+ \frac{p^{6d-1}-1}{p-1}=\sum_{j=0}^{6d-2}p^j
+\]
+is odd. Thus \(h\mid p-1\), so \(a=p^d\) satisfies Lemma~\ref{lem:cube}.
+Since \(p\le a\), this rules out \(q^3-p=(2^{x/2})^2\).
+
+\lead{Integer certificate}
+The formal proof brackets the two endpoints by the squares of
+\((B-1)/2\) and \((B+1)/2\) after multiplying by \((4k^2)^2\).
+After \(h=2(s+2),\ k=t+1\), both strict differences expand into
+polynomials in \(s,t\) with positive constants and nonnegative coefficients.
+
+\newsection{The arithmetic tensor geometry input}\label{sec:input}
+All logarithms below are natural. We state precisely the specialization of
+the cyclic comparison used here. Its source is the formal library
+\cite{Code}, where \oaifile{Cyclic/Bridge}{global\_of\_spectral}
+applies the arithmetic tensor geometry spectral inequality to a cyclic
+cover. The comparison combines local approximations at every prime with
+one archimedean height budget. The normalization here is the library's
+single frequency band with parameter \(4\). This choice fixes the numerical
+constants independently of the profiles in the manuscript \cite{Beal}.
+
+\lead{The mark}
+For coprime positive \(A<J\) of opposite parity put \(C=J-A\),
+\(H=\log J\). For algebraic square roots \(X^2=A,\ Y^2=J\) put
+\[
+ r=Y+X,\qquad s=Y-X,\qquad T=r/s.
+\]
+The degree-six cover uses cube roots of \(T\), with \(X/Y\) a square root of
+\(A/J\). Its two-element set \(\{T,T^{-1}\}\) is stable under every
+conjugation and inversion. Neither element is \(0,1,-1\), because
+\(A,J,C\) are nonzero. The target flags above the signs \(+1,-1\)
+are called short and long, respectively.
+
+\lead{Local notation}
+Fix a prime \(\ell\) and any embedding into \(\overline{\Q}_\ell\),
+and normalize \(v(\ell)=1\). Put
+\(\delta_\ell=\tfrac12\mathbf 1_{\ell=3}\).
+Write \(\loc{\ell}{u;c,d}\) if \(v(u)\ge c\) and every first-order jet
+\(D\) at \(\ell\) satisfies \(v(Du)\ge d\).
+In the source \oaifile{Jets}{Jets}, these are maps from
+\(\overline{\Q}_\ell\) to its completion with
+\begin{align*}
+ |D(u+v)-Du-Dv|_\ell &\le \max(|u|_\ell,|v|_\ell),\\
+ |D(uv)-uDv-vDu|_\ell &\le |u|_\ell |v|_\ell .
+\end{align*}
+A superscript \(=\) on \(\mathcal J\) requires equality in the ordinary
+valuation only. This notation is used below with \(v(r),v(s)\ge0\) and
+\(\min(v(r),v(s))=0\), as follows from \(rs=C\) and coprimality at odd
+primes. At two, \(C\) is odd.
+
+\lead{Two sufficient rules for a local gain}
+We use \oaifile{Cyclic/Local}{Shape.Local} and
+\oaifile{Cyclic/DegreeSixBound}{DegreeSix.active}. Smaller gains are allowed.
+\begin{enumerate}[label=(\roman*),topsep=4pt,itemsep=4pt]
+\item If \(\mathcal J_\ell^=(T;m,m-D_0)\) holds for \(D_0\ge0\), take
+\[
+  g_\ell=-\delta_\ell+\min\{0,-D_0+|m|/3\}.
+\]
+\item Suppose \(v(r)=v(s)=0\) and
+\(\mathcal J_\ell(T-\epsilon;m/2,m/2-1)\), where
+\(\epsilon=1\) or \(-1\). For \(m\ge M\ge4\), we may take
+\(g_\ell=im-\delta_\ell\) if, with \(d=1-2/M\),
+\[
+  2i\le d,\qquad
+  2i\le \frac{2}{3}\left(2e^{-\sigma/2}\sqrt{d(2-d)}-1\right),
+\]
+where \(\sigma=\tfrac14\log(4/3)\) for \(+1\) and
+\(\sigma=\tfrac14\log 12\) for \(-1\). This rule includes the correction
+at three, as proved in the cited active lemma.
+\end{enumerate}
+
+\newsection{A comparison allowing an odd difference}\label{sec:bound}
+\lead{Global comparison}
+If finitely supported gains \(g_\ell\) are admissible at every embedding
+above each prime, the one-mark case of
+\oaifile{Cyclic/Global}{Cyclic.Global} gives
+\begin{equation}\label{eq:global}
+ \sum_\ell g_\ell\log\ell
+ \le \log2+\max(H/3,10)+\tfrac12\log3+
+     \max(0,\log3+\mathcal B_4),
+\end{equation}
+where \(\mathcal B_4=2\log4+2(\tfrac43\log4-\log3)-4.83\).
+Indeed the orbit set has size two, the cyclic parameter is three and
+the content term \(\tfrac23\min(v(r),v(s))\) vanishes. The library
+permits the majorant \(\tfrac23\mathbf 1_{\ell=2}\) for this term.
+Its threshold \(9+\tfrac23\log2\) is below \(\log2+10\).
+For every complex embedding, concavity and
+\((|r|+|s|)/2=\sqrt J\) give
+\(\log(|r|^{2/3}+|s|^{2/3})\le\log2+H/3\).
+These checks supply the remaining hypotheses of \eqref{eq:global}.
+
+\begin{prop}\label{prop:height}
+Let \(A<J\) be coprime positive integers of opposite parity. If every
+prime in \(A\) has order at least \(11\) and every prime in \(J\) has
+order at least \(5\), then for \(C=J-A\),
+\begin{equation}\label{eq:height}
+ 0.29906\log A+0.11453\log J-\tfrac23\log C
+ \le \max\{\tfrac13\log J,10\}+2.333 .
+\end{equation}
+\end{prop}
+\begin{proof}
+The first two coefficients are the library's short and long rates
+\(i,j\) for \(M=11,5\). To verify rule (ii), for either rate \(w\) check
+\(2w\le1-2/M\) and
+\[
+ (1+3w)^8e^{4\sigma}\le 2^8(1-4/M^2)^4 .
+\]
+Both checks use rational arithmetic. We give the local contributions,
+including the change needed at primes of low order in \(C\).
+
+If \(\ell\nmid C\), \(r,s\) are units. At \(\ell\mid A\), write
+\(m=v(A)\) and use \(T-1=2X/s\). For \(\ell\mid J\), write \(m=v(J)\)
+and use \(T+1=2Y/s\). The square-root estimate in
+\oaifile{Cyclic/DegreeSixBound}{DegreeSix.input} gives first-order bound
+\(\max(0,m/2-1)-v(2)\) for the corresponding root. The denominator
+has bound \(-v(2)\), and the numerator contains \(2\).
+The quotient rule (\code{Input.two\_div}) gives the contact in (ii).
+The gains are \(im-\delta_\ell\) and \(jm-\delta_\ell\), respectively.
+Away from \(AJC\), the same calculation for \(T-1\) gives
+\(\mathcal J_\ell^=(T;0,0)\) after adding \(1\), so use (i).
+
+Suppose now that \(m=v(C)>0\). Then \(\ell\) is odd.
+Exactly one of \(r,s\) has order \(m\), the other order zero,
+since \(r-s=2X\) is a unit. Their jet bounds are respectively
+\(m-1,-1\). Indeed \(\mathcal J_\ell^=(C;m,m-1)\) holds for the integer
+\(C\), and the unit factor has jet bound at least \(-1\). Divide \(C\)
+by that factor, as in \oaifile{Jets/Peel}{JExact.peel\_sq}.
+
+Thus \(\mathcal J_\ell^=(T;\pm m,\pm m-1)\) with matching signs.
+Rule (i) gives
+\[
+ g_\ell\ge-\delta_\ell-\max(0,1-m/3)
+         \ge-\delta_\ell-\tfrac23m .
+\]
+The last inequality holds even at \(m=1\). This is where we dispense
+with the third fullness hypothesis in the original degree-six bound.
+Summing the contributions in \eqref{eq:global} costs another
+\(\tfrac12\log3\) from the \(\delta_\ell\). The entire additive constant
+is therefore
+\[
+ \log2+\log3+\max(0,\log3+\mathcal B_4)
+ =\max\{\log6,\tfrac{31}{3}\log2-4.83\}<2.333 .
+\]
+This proves \eqref{eq:height}.
+\end{proof}
+
+\newsection{A gap above an even power of two}
+\begin{prop}\label{prop:gap}
+Let \(q\ge5\), \(p>0\) odd, \(p^2<q\), \(x\ge0\) even and \(z\ge5\)
+be integers. Then \(2^x+p\ne q^z\).
+\end{prop}
+\begin{proof}
+Suppose equality holds. Put \(A=2^x,\ J=q^z,\ C=p\).
+Then \(J\le2A\) because \(2p<2q\le J\), and \(4^z<J\).
+In particular \(2z\le x\). For \(x>270\), the hypotheses of
+Proposition~\ref{prop:height} hold because \(A\) is even, \(J\) is odd, \(\gcd(A,C)=1\), and every
+prime order in \(J\) is a multiple of \(z\). With \(H=\log J\) we have
+\(\log A\ge H-\log2\), \(\log p<H/10\), and \(H>30\). Therefore
+\[
+ \underbrace{(0.29906+0.11453-1/15-1/3)}_{0.01359}H
+ \le 2.333+0.29906\log2 .
+\]
+Using \(0.6931471803<\log2<0.6931471808\) gives \(H<187\), whereas \(H\ge271\log2>187\).
+
+It remains to check \(x=2n\) with \(5\le z\le n\le135\). For each of
+these \(8{,}646\) pairs there is an integer \(r\ge0\) with
+\begin{equation}\label{eq:bracket}
+ r^z\le4^n,\qquad (r+1)^z\ge4^n+(r+1).
+\end{equation}
+Here is the full finite check, using only integers.
+\begin{center}
+\begin{minipage}{.86\linewidth}
+\small
+\begin{verbatim}
+for n in range(5, 136):
+    for z in range(5, n+1):
+        a, r = 4**n, 0
+        for i in range((2*n)//z, -1, -1):
+            if (r + 2**i)**z <= a:
+                r += 2**i
+        assert r**z <= a and (r+1)**z >= a + (r+1)
+\end{verbatim}
+\end{minipage}
+\end{center}
+\noindent
+The first inequality forces \(q\ge r+1\). The function
+\(v\mapsto v^z-v\) is nondecreasing on the positive integers, so the second
+gives \(q^z\ge4^n+q\), contradicting \(p<q\).
+\end{proof}
+
+\noindent
+Applied to \eqref{eq:gap}, this leaves no odd \(z\ge5\). Section~\ref{sec:cube}
+excluded \(z=3\), proving the nonexceptional assertion of Theorem~\ref{thm:main}.
+
+\lead{A shorter route with the published cutoff}
+If one invokes \cite[Thm.~1.8]{LS}, then \(q>10^{18}\). For
+\(z\ge5\) this implies \(H>90\log 10>207\), so \(A\ge J/2\) already
+gives \(x>270\). The analytic contradiction then suffices without
+the finite check. We included the check to obtain Proposition~\ref{prop:gap}
+also for small and composite bases.
+
+\lead{More generally}
+In \eqref{eq:two}, suppose only that \(p>1\) is odd, \(x\ge4\) is even,
+\(t\) is positive odd, \(z\ge3\) is odd and \(R,d\ge1\).
+The Beal argument uses just \(\gcd(2,p)=1\), so \(t=1\).
+The cube and higher-power arguments apply unchanged. Thus this
+system is impossible without any primality conditions.
+
+\newsection{The six exceptional solution sets}\label{sec:check}
+For completeness we verify all six sets independently of the
+exceptional-case counts in \cite{LS}. For a triple in the table, Beal's
+theorem implies \(\min(x,y,z)\le2\). We show that either \(z\le8\)
+or both \(x,y\le8\). It suffices to consider \(z\ge9\), with one
+left exponent fixed at one or two.
+
+Write the resulting equation as \(u^e+f=c^z\). For each column below,
+\(k\) is the entry in that column and \(l=k\), except that \(l=16\)
+when \(k=256\). Put
+\[
+ m=\gcd\big(u^{9+k}-u^9,\ c^{9+l}-c^9\big).
+\]
+The residues of \(u^e\) modulo \(m\) repeat with period \(k\)
+for \(e\ge9\), and those of \(c^z\) repeat with period \(l\) for
+\(z\ge9\). In fact each defining congruence at exponent \(9\) can be
+multiplied by any nonnegative power of its base.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \(x=1\) & \(x=2\) & \(y=1\) & \(y=2\)\\
+\((a,b,c)\) & \(u=b,\ f=a\) & \(u=b,\ f=a^2\) & \(u=a,\ f=b\) & \(u=a,\ f=b^2\) \\
+\midrule
+\((2,3,5)\)  &6&2&1&16\\
+\((2,3,11)\) &5&2&12&4\\
+\((2,5,3)\)  &54&18&2&4\\
+\((2,7,3)\)  &18&1&2&16\\
+\((3,5,2)\)  &64&1&16&2\\
+\((3,13,2)\) &40&1&256&2\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For each of the 24 entries we checked disjointness of the two sets
+\[
+  \{(u^{9+i}+f)\bmod m:0\le i<k\},
+  \qquad
+  \{c^{9+j}\bmod m:0\le j<l\}.
+\]
+For example, for \((a,b,c)=(2,3,5)\) with \(x=1\), the modulus is
+\(504\). The two sets are obtained from six consecutive powers of \(3\)
+and \(5\), adding \(2\) to each power of \(3\). In the entry with
+\(k=256\), the modulus is \(33{,}553{,}920\). The companion code
+checks the periods as well as disjointness. The calculation for each
+entry reduces to
+\begin{center}
+\begin{minipage}{.92\linewidth}
+\small
+\begin{verbatim}
+m = gcd(u**9 * (u**k-1), c**9 * (c**l-1))
+left  = {(pow(u,9+i,m)+f) % m for i in range(k)}
+right = {pow(c,9+j,m) for j in range(l)}
+assert left.isdisjoint(right)
+\end{verbatim}
+\end{minipage}
+\end{center}
+
+Consequently \(e\le8\) if \(z\ge9\). In both cases
+\(a^x+b^y=c^z\le2\cdot13^8<2^{31}\). Each exponent is therefore
+at most \(30\). Evaluation for \(1\le x,y,z\le30\) gives exactly
+the table on page one. Direct substitution gives the reverse inclusion.
+This completes Theorem~\ref{thm:main}.\proofend
+
+\newsection{Verification and provenance}
+\lead{What is proved in Lean}
+The repository supplies \code{noCandidate}, which excludes the complete
+system \eqref{eq:mods}--\eqref{eq:two} for prime \(p,q\), and
+\code{exceptionalSolutions}, which proves both directions of membership
+for all six lists. Neither theorem assumes the structural reduction.
+Two more general consequences are \code{powerGap}
+(Proposition~\ref{prop:gap}) and \code{noEvenSystem}. The latter excludes
+\eqref{eq:two} with \(p>1\) odd, \(x\ge4\) even, \(t\) odd and
+\(z\ge3\) odd, with no primality restriction.
+
+\lead{The external step}
+The combined theorem is
+\[
+ \code{primeBase}\ :\ \code{LeStyer2023}\ \longrightarrow\
+ \code{PrimeBaseConjecture}.
+\]
+Its premise states that a counterexample outside the table has \(a=2\)
+and the other two primes satisfy \eqref{eq:mods}--\eqref{eq:two}.
+This is exactly the part of \cite[p.~42]{LS} used on page two.
+Those published theorems are cited on paper, not rederived in Lean.
+The file \code{verification/Audit.lean} prints the definitions and
+the axiom dependencies so that the premise stays visible.
+
+\lead{Arithmetic input}
+The formalization uses the pinned OpenAI library \cite{Code} for
+\oaifile{Main}{Beal.conjecture} and the composite of
+\oaifile{SpectralBound/Inequality}{Spectral.inequality},
+\oaifile{Cyclic/LocalEstimate}{localBridge} and
+\oaifile{Cyclic/Bridge}{global\_of\_spectral}.
+Our modification in \code{ScottStyer/Dihedral.lean} supplies a local
+estimate for an odd difference, including multiplicity one, and
+sums the correction. The integer checks reduce in the Lean kernel.
+An independent Python script checks the finite data, numerical rates
+and polynomial brackets.
+
+\lead{Disclosure}
+An OpenAI Codex assistant developed the arguments, formalization
+and text. This is an AI-generated preprint. No independent peer review
+or priority certification is claimed. Compilation checks the formal
+statements, and their correspondence to the literature is open to review.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\bibitem{SS}
+R.~Scott and R.~Styer,
+\href{https://doi.org/10.5486/PMD.2016.7282}{Number of solutions to \(a^x+b^y=c^z\)}.
+\textit{Publ. Math. Debrecen} \textbf{88} (2016), 131--138.
+\bibitem{LS}
+M.~Le and R.~Styer,
+\href{https://doi.org/10.1017/S0004972722001186}{On a conjecture concerning the number of solutions to \(a^x+b^y=c^z\)}.
+\textit{Bull. Aust. Math. Soc.} \textbf{108} (2023), 40--49.
+\bibitem{LSS}
+M.~Le, R.~Scott and R.~Styer,
+\href{https://hrcak.srce.hr/file/470067}{On a conjecture concerning the number of solutions to \(a^x+b^y=c^z\), II}.
+\textit{Glas. Mat. Ser. III} \textbf{59} (2024), 299--312.
+\bibitem{Beal}
+OpenAI, \oaiwork{Beals-conjecture-and-primes-of-order-three-December-14-2026}{Beal's conjecture and primes of order three}.
+OpenAI Math Release, 14 December 2026.
+\bibitem{Height}
+OpenAI, \oaiwork{Absolute-spectral-height-inequalities-on-the-projective-line-December-14-2026}{Absolute spectral height inequalities on the projective line}
+and \oaiwork{Simultaneous-adelic-comparison-and-arithmetic-tensor-geometry-December-14-2026}{Simultaneous adelic comparison and arithmetic tensor geometry}.
+OpenAI Math Release, 14 December 2026.
+\bibitem{Code}
+OpenAI, \href{https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Beal}{\textit{Formal library, NumberTheory.Beal}}.
+Lean 4.34.1, revision
+\texttt{25d68c071b4859f800ddbe07a3d51f37830104d2}.
+\end{thebibliography}
+\endgroup
+\end{document}
